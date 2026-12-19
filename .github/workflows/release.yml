@@ -1,0 +1,61 @@
+name: Release
+
+# Actions > Release > Run workflow. Publishes tdBag2_Glass-<version>.zip.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, digits and dots only. First one: 1.0.5.1'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check the version and the files
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] \
+            || fail "'$VERSION' is not a usable version. Use digits and dots only, like 1.0.5.1."
+          grep -q '^## Interface:.*\b16[0-9][0-9][0-9]\b' tdBag2_Glass.toc \
+            || fail "tdBag2_Glass.toc has no Forever interface version (16xxx). Upload the addon files first."
+          while read -r file; do
+            [ -f "$file" ] || fail "tdBag2_Glass.toc lists $file, but it is not in the repository."
+          done < <(tr -d '\r' < tdBag2_Glass.toc | grep -v '^#' | grep -v '^[[:space:]]*$' | tr '\\' '/')
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            fail "Release $VERSION already exists. Use the next number."
+          fi
+
+      - name: Build the zip
+        run: |
+          # Everything but the files that belong to the repository, not to the addon
+          mkdir -p build
+          git archive --prefix=tdBag2_Glass/ HEAD -- . ':!.*' ':!README.md' ':!package.json' | tar -x -C build
+
+          cd build
+          sed -i "s/^## Version:.*/## Version: $VERSION/" tdBag2_Glass/tdBag2_Glass.toc
+          interface=$(grep '^## Interface' tdBag2_Glass/tdBag2_Glass.toc | grep -o '\b16[0-9][0-9][0-9]\b' | sort -n | tail -n 1)
+          zip -q -r -X "../tdBag2_Glass-$VERSION.zip" tdBag2_Glass
+          cd ..
+
+          # Addon managers such as instawow read this to find the right zip
+          echo "{\"releases\":[{\"filename\":\"tdBag2_Glass-$VERSION.zip\",\"nolib\":false,\"metadata\":[{\"flavor\":\"forever\",\"interface\":$interface}]}]}" > release.json
+          cat release.json
+
+      - name: Publish the release
+        run: |
+          gh release create "$VERSION" "tdBag2_Glass-$VERSION.zip" release.json \
+            --target "$GITHUB_SHA" \
+            --title "tdBag2 Glass $VERSION (WoW Forever)" \
+            --notes "$(git log -1 --format=%B)"
