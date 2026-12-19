@@ -27,9 +27,11 @@
             <KeyValue key="fixedHeight" value="72" type="number"/>
         </KeyValues>
         <Frames>
+            <!-- placed by its center, because it is 32x32 on the Classic clients and 24x24 on WoW Forever, and the height
+                 of TitleFrame (the part to drag the window with) follows from it -->
             <Button parentKey="Close" inherits="UIPanelCloseButton">
                 <Anchors>
-                    <Anchor point="TOPRIGHT" />
+                    <Anchor point="CENTER" relativePoint="TOPRIGHT" x="-18" y="-18" />
                 </Anchors>
             </Button>
             <Button parentKey="OwnerSelector" registerForClicks="LeftButtonUp,RightButtonUp" inherits="tdBag2GlassToggleButtonTemplate">
@@ -49,7 +51,13 @@
                     <Anchor point="TOPLEFT" relativeKey="$parent.OwnerSelector" relativePoint="TOPRIGHT" x="8" y="0" />
                     <Anchor point="RIGHT" relativeKey="$parent.Close" relativePoint="LEFT" />
                 </Anchors>
-                <ButtonText parentKey="Text" justifyH="LEFT" />
+                <!-- names on WoW Forever have a surname, keep long ones from running under the close button -->
+                <ButtonText parentKey="Text" justifyH="LEFT" wordwrap="false">
+                    <Anchors>
+                        <Anchor point="LEFT" />
+                        <Anchor point="RIGHT" />
+                    </Anchors>
+                </ButtonText>
                 <NormalFont style="GameFontNormalLeft"/>
                 <HighlightFont style="GameFontHighlightLeft"/>
             </Button>
@@ -60,6 +68,10 @@
                 </Anchors>
             </Frame>
             <EditBox parentKey="SearchBox" autoFocus="false" inherits="BackdropTemplate">
+                <KeyValues>
+                    <!-- WoW Forever: SearchBoxTemplate_OnLoad takes the hint from here -->
+                    <KeyValue key="instructionText" value="SEARCH" type="global" />
+                </KeyValues>
                 <Size y="28"/>
                 <Anchors>
                     <Anchor point="LEFT" relativePoint="TOPLEFT" x="6" y="-45" />
@@ -190,10 +202,6 @@
         </Frames>
     </ScrollFrame>
 
-    <Frame name="tdBag2GlassEquipContainerCenterFrameTemplate" virtual="true">
-        <Size x="231" y="320"/>
-        <Anchors>
-            <Anchor point="TOPLEFT" x="52" y="-66"/>
-        </Anchors>
-    </Frame>
+    <!-- the base template has the size, the character model and the toggle buttons that EquipFrame.lua expects -->
+    <Frame name="tdBag2GlassEquipContainerCenterFrameTemplate" inherits="tdBag2EquipContainerCenterFrameBaseTemplate" virtual="true" />
 </Ui>

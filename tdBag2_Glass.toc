@@ -1,9 +1,5 @@
-#@debug@
-## Interface: 11306
-## Version: 1.0.0
-#@end-debug@
-#@project-interface@
-#@project-version@
+## Interface: 11509, 20506, 38002, 50504, 16001
+## Version: 1.0.5.1
 ## Title: tdBag2 Glass
 ## Author: Dencer
 ## Dependencies: tdBag2

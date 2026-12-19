@@ -16,6 +16,9 @@ local BORDER_COLORS = {
     ['global-search'] = {r = 0, g = 1, b = 1},
 }
 
+-- what the bag buttons have to leave for the search box in their row
+local SEARCH_BOX_MIN_WIDTH = 80
+
 Addon:RegisterStyle('Glass', {
     overrides = {
         ItemBase = {EMPTY_SLOT_TEXTURE = [[]]},
@@ -40,6 +43,20 @@ Addon:RegisterStyle('Glass', {
 
         ContainerFrame = {
             TEMPLATE = 'tdBag2GlassFrameTemplate',
+
+            -- tdBag2 2.3.19.x (WoW Forever) draws the bottom strip of Blizzard's button frame from code, for every style
+            CreateBottomBorder = function()
+            end,
+
+            -- tdBag2 2.3.19.x (WoW Forever) shrinks the bag buttons until they end left of the plugin buttons. Here the
+            -- plugin buttons are in the title row, so that always ended in the smallest size. The bag buttons share their
+            -- row with the search box only.
+            FitBagFrame = function(self)
+                local bagFrame = self.BagFrame
+                if bagFrame.FitWidth and bagFrame:IsShown() then
+                    bagFrame:FitWidth(self:GetWidth() - 8 - 6 - SEARCH_BOX_MIN_WIDTH - 6)
+                end
+            end,
 
             PlaceSearchBox = function(self)
                 self.SearchBox:Show()
