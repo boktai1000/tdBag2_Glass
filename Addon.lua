@@ -19,6 +19,57 @@ local BORDER_COLORS = {
 -- what the bag buttons have to leave for the search box in their row
 local SEARCH_BOX_MIN_WIDTH = 80
 
+local DEFAULT_BACKGROUND_ALPHA = 0.8
+
+-- Saved in tdBag2's profile, like the settings of its plugins. This addon is loaded after that profile, too late to
+-- register a default value for it.
+local function GetBackgroundAlpha()
+    local settings = Addon.db.profile.plugins.Glass
+    return settings and settings.backgroundAlpha or DEFAULT_BACKGROUND_ALPHA
+end
+
+local function UpdateBackground(frame)
+    frame:SetBackdropColor(0, 0, 0, GetBackgroundAlpha())
+end
+
+local function SetBackgroundAlpha(value)
+    local plugins = Addon.db.profile.plugins
+    plugins.Glass = plugins.Glass or {}
+    plugins.Glass.backgroundAlpha = value
+
+    for _, frame in pairs(Addon.frames) do
+        UpdateBackground(frame)
+    end
+end
+
+-- tdBag2's options > Plugin Settings > Glass
+Addon:SetupPluginOptions{
+    key = 'Glass',
+    text = 'Glass',
+    options = {
+        type = 'group',
+        args = {
+            backgroundAlpha = {
+                type = 'range',
+                name = 'Background Opacity',
+                desc = '0% is fully transparent, 100% is solid black. Default: 80%',
+                order = 1,
+                width = 'full',
+                isPercent = true,
+                min = 0,
+                max = 1,
+                step = 0.05,
+                get = function()
+                    return GetBackgroundAlpha()
+                end,
+                set = function(_, value)
+                    SetBackgroundAlpha(value)
+                end,
+            },
+        },
+    },
+}
+
 Addon:RegisterStyle('Glass', {
     overrides = {
         ItemBase = {EMPTY_SLOT_TEXTURE = [[]]},
@@ -29,6 +80,8 @@ Addon:RegisterStyle('Glass', {
             UpdateBorder = function(self)
                 local color = BORDER_COLORS[self.meta.bagId]
                 self:SetBackdropBorderColor(color.r, color.g, color.b)
+                -- runs every time the window opens, so a changed profile is picked up as well
+                UpdateBackground(self)
             end,
         },
 
@@ -85,7 +138,7 @@ Addon:RegisterStyle('Glass', {
                     tileSize = 12,
                     insets = {left = 3, right = 3, top = 3, bottom = 3},
                 }
-                self:SetBackdropColor(0, 0, 0, 0.8)
+                UpdateBackground(self)
             end,
         },
 
@@ -94,6 +147,11 @@ Addon:RegisterStyle('Glass', {
                 if not self.meta.profile.pluginButtons then
                     self.PluginFrame:SetWidth(0.1)
                 end
+            end,
+
+            -- also after a change of the profile while the window is open
+            Update = function(self)
+                UpdateBackground(self)
             end,
         },
 
